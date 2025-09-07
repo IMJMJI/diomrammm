@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional 3D Hexagon Analytics Dashboard</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+        :root {
+            --primary: #00d4ff;
+            --secondary: #7c3aed;
+            --tertiary: #f59e0b;
+            --background: #0a0a0f;
+            --surface: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --glow: 0 0 30px rgba(0, 212, 255, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--background) 0%, #1a1a3e 50%, #2d1b69 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(circle at 20% 80%, rgba(120, 58, 237, 0.15) 0%, transparent 60%),
+                radial-gradient(circle at 80% 20%, rgba(0, 212, 255, 0.15) 0%, transparent 60%),
+                radial-gradient(circle at 40% 40%, rgba(245, 158, 11, 0.08) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: -1;
+            animation: backgroundShift 20s ease-in-out infinite;
+        }
+
+        @keyframes backgroundShift {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.1) rotate(5deg); }
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            gap: 2rem;
+            padding: 2rem;
+            min-height: 100vh;
+            align-items: start;
+        }
+
+        .main-section {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .title {
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            font-weight: 900;
+            background: linear-gradient(45deg, var(--primary) 0%, var(--secondary) 50%, var(--tertiary) 100%);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 4s ease infinite;
+            text-shadow: 0 0 40px rgba(0, 212, 255, 0.3);
+            margin-bottom: 1rem;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 1.3rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+            opacity: 0.9;
+        }
+
+        .hexagon-container {
+            position: relative;
+            width: 100%;
+            max-width: 650px;
+            aspect-ratio: 1;
+            margin: 0 auto;
+            perspective: 1200px;
+            padding: 2rem;
+        }
+
+        .hexagon-3d {
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            animation: hexagonFloat 8s ease-in-out infinite;
+            cursor: grab;
+            transition: transform 0.2s ease;
+            position: relative;
+        }
+
+        .hexagon-3d:active {
+            cursor: grabbing;
+        }
+
+        .hexagon-svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 15px 40px rgba(0, 212, 255, 0.3));
+        }
+
+        .hexagon-grid {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.2);
+            stroke-width: 1.5;
+            transition: all 0.5s ease;
+        }
+
+        .data-path {
+            fill: url(#dataGradient);
+            stroke: var(--primary);
+            stroke-width: 3;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            filter: drop-shadow(0 0 15px var(--primary));
+            animation: pathPulse 3s ease-in-out infinite;
+        }
+
+        .grid-lines {
+            stroke: rgba(255, 255, 255, 0.15);
+            stroke-width: 1;
+            transition: all 0.3s ease;
+        }
+
+        .label-text {
+            font-size: clamp(12px, 2.2vw, 16px);
+            font-weight: 700;
+            text-anchor: middle;
+            fill: var(--text-primary);
+            filter: drop-shadow(2px 2px 6px rgba(0, 0, 0, 0.8));
+            transition: all 0.3s ease;
+        }
+
+        .value-text {
+            font-size: clamp(14px, 2.8vw, 20px);
+            font-weight: 800;
+            text-anchor: middle;
+            fill: var(--primary);
+            filter: drop-shadow(0 0 12px var(--primary));
+            transition: all 0.3s ease;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            backdrop-filter: blur(20px);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .stat-card:hover::before {
+            left: 100%;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--glow);
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .stat-value {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 10px var(--primary);
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .controls-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 2.5rem;
+            backdrop-filter: blur(30px);
+            position: sticky;
+            top: 2rem;
+            max-height: calc(100vh - 4rem);
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary) transparent;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+        }
+
+        .control-section {
+            margin-bottom: 2.5rem;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .section-icon {
+            width: 24px;
+            height: 24px;
+            fill: var(--primary);
+        }
+
+        .control-item {
+            margin-bottom: 1.5rem;
+        }
+
+        .control-label {
+            display: block;
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.8rem;
+            font-weight: 600;
+        }
+
+        .slider-container {
+            position: relative;
+            padding: 20px 0;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+            position: relative;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            cursor: pointer;
+            box-shadow: 0 0 0 4px rgba(0, 212, 255, 0.2), 0 4px 12px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.3);
+            box-shadow: 0 0 0 8px rgba(0, 212, 255, 0.3), 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .slider-track {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            height: 8px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            pointer-events: none;
+            transform: translateY(-50%);
+        }
+
+        .value-badge {
+            position: absolute;
+            top: -45px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 1rem 1.2rem;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            margin-bottom: 0.8rem;
+            font-weight: 500;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(0, 212, 255, 0.15);
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.2rem;
+        }
+
+        .color-control {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .color-input {
+            width: 100%;
+            height: 60px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            background: transparent;
+            border: 3px solid var(--border);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .color-input:hover {
+            border-color: var(--primary);
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .preset-themes {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.8rem;
+            margin-top: 1.5rem;
+        }
+
+        .theme-preset {
+            padding: 0.8rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            background: var(--surface);
+        }
+
+        .theme-preset:hover {
+            border-color: var(--primary);
+            background: rgba(0, 212, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.2rem;
+            margin-top: 2rem;
+        }
+
+        .btn {
+            padding: 1rem 1.8rem;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.95rem;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--surface);
+            color: var(--text-primary);
+            border: 2px solid var(--border);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        /* Animations */
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        @keyframes hexagonFloat {
+            0%, 100% { transform: translateY(0px) rotateX(10deg) rotateY(10deg); }
+            50% { transform: translateY(-15px) rotateX(10deg) rotateY(10deg); }
+        }
+
+        @keyframes pathPulse {
+            0%, 100% { filter: drop-shadow(0 0 15px var(--primary)); }
+            50% { filter: drop-shadow(0 0 30px var(--primary)); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+            .controls-panel {
+                position: relative;
+                top: 0;
+                max-height: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard { padding: 1rem; gap: 1.5rem; }
+            .controls-panel { padding: 2rem; }
+            .color-grid { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .action-buttons { grid-template-columns: 1fr; }
+            .title { font-size: 2.5rem; }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid { grid-template-columns: 1fr; }
+            .title { font-size: 2rem; }
+        }
+
+        /* Notification styles */
+        .notification {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            font-size: 0.95rem;
+            z-index: 10000;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            max-width: 350px;
+        }
+
+        .notification.success { background: linear-gradient(135deg, var(--success), #059669); }
+        .notification.error { background: linear-gradient(135deg, var(--error), #dc2626); }
+        .notification.info { background: linear-gradient(135deg, var(--primary), var(--secondary)); }
+
+        .notification.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="main-section">
+            <div class="header">
+                <h1 class="title" id="main-title">HEXAGON ANALYTICS</h1>
+                <p class="subtitle">Advanced Performance Visualization Dashboard</p>
+            </div>
+
+            <div class="hexagon-container">
+                <div class="hexagon-3d" id="hexagon3d">
+                    <svg class="hexagon-svg" viewBox="0 0 400 400">
+                        <defs>
+                            <linearGradient id="dataGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color: var(--primary); stop-opacity: 0.4" />
+                                <stop offset="50%" style="stop-color: var(--secondary); stop-opacity: 0.3" />
+                                <stop offset="100%" style="stop-color: var(--tertiary); stop-opacity: 0.2" />
+                            </linearGradient>
+                            <filter id="glow">
+                                <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                                <feMerge>
+                                    <feMergeNode in="coloredBlur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                        </defs>
+                        <g id="grid-hexagons"></g>
+                        <g id="grid-lines"></g>
+                        <path class="data-path" id="data-path" filter="url(#glow)" />
+                        <g id="labels-group"></g>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="stats-grid" id="stats-grid"></div>
+        </div>
+
+        <div class="controls-panel">
+            <div class="control-section">
+                <h3 class="section-title">
+                    <svg class="section-icon" viewBox="0 0 24 24">
+                        <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>
+                    </svg>
+                    Performance Metrics
+                </h3>
+
+                <div class="control-item">
+                    <label class="control-label">Physical Fitness</label>
+                    <div class="slider-container">
+                        <div class="slider-track" id="physical-track"></div>
+                        <input type="range" class="slider" id="physical" min="0" max="100" value="75">
+                        <div class="value-badge" id="physical-badge">75%</div>
+                    </div>
+                </div>
+
+                <div class="control-item">
+                    <label class="control-label">Relationships</label>
+                    <div class="slider-container">
+                        <div class="slider-track" id="relationship-track"></div>
+                        <input type="range" class="slider" id="relationship" min="0" max="100" value="85">
+                        <div class="value-badge" id="relationship-badge">85%</div>
+                    </div>
+                </div>
+
+                <div class="control-item">
+                    <label class="control-label">Discipline</label>
+                    <div class="slider-container">
+                        <div class="slider-track" id="discipline-track"></div>
+                        <input type="range" class="slider" id="discipline" min="0" max="100" value="92">
+                        <div class="value-badge" id="discipline-badge">92%</div>
+                    </div>
+                </div>
+
+                <div class="control-item">
+                    <label class="control-label">Mental Health</label>
+                    <div class="slider-container">
+                        <div class="slider-track" id="mental-track"></div>
+                        <input type="range" class="slider" id="mental" min="0" max="100" value="68">
+                        <div class="value-badge" id="mental-badge">68%</div>
+                    </div>
+                </div>
+
+                <div class="control-item">
+                    <label class="control-label">Intellectual</label>
+                    <div class="slider-container">
+                        <div class="slider-track" id="intellect-track"></div>
+                        <input type="range" class="slider" id="intellect" min="0" max="100" value="78">
+                        <div class="value-badge" id="intellect-badge">78%</div>
+                    </div>
+                </div>
+
+                <div class="control-item">
+                    <label class="control-label">Ambition</label>
+                    <div class="slider-container">
+                        <div class="slider-track" id="ambition-track"></div>
+                        <input type="range" class="slider" id="ambition" min="0" max="100" value="95">
+                        <div class="value-badge" id="ambition-badge">95%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3 class="section-title">
+                    <svg class="section-icon" viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                    Labels Configuration
+                </h3>
+
+                <div class="control-item">
+                    <input type="text" class="input-field" id="label-physical" value="PHYSICAL FITNESS" placeholder="Physical metric name">
+                    <input type="text" class="input-field" id="label-relationship" value="RELATIONSHIPS" placeholder="Relationship metric name">
+                    <input type="text" class="input-field" id="label-discipline" value="DISCIPLINE" placeholder="Discipline metric name">
+                    <input type="text" class="input-field" id="label-mental" value="MENTAL HEALTH" placeholder="Mental metric name">
+                    <input type="text" class="input-field" id="label-intellect" value="INTELLECTUAL" placeholder="Intellectual metric name">
+                    <input type="text" class="input-field" id="label-ambition" value="AMBITION" placeholder="Ambition metric name">
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3 class="section-title">
+                    <svg class="section-icon" viewBox="0 0 24 24">
+                        <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/>
+                    </svg>
+                    Theme Customization
+                </h3>
+
+                <div class="color-grid">
+                    <div class="color-control">
+                        <label class="control-label">Primary Color</label>
+                        <input type="color" class="color-input" id="primary-color" value="#00d4ff">
+                    </div>
+                    <div class="color-control">
+                        <label class="control-label">Secondary Color</label>
+                        <input type="color" class="color-input" id="secondary-color" value="#7c3aed">
+                    </div>
+                    <div class="color-control">
+                        <label class="control-label">Background</label>
+                        <input type="color" class="color-input" id="background-color" value="#0a0a0f">
+                    </div>
+                    <div class="color-control">
+                        <label class="control-label">Grid Color</label>
+                        <input type="color" class="color-input" id="grid-color" value="#334155">
+                    </div>
+                </div>
+
+                <div class="preset-themes">
+                    <div class="theme-preset" data-theme="ocean">🌊 Ocean</div>
+                    <div class="theme-preset" data-theme="sunset">🌅 Sunset</div>
+                    <div class="theme-preset" data-theme="forest">🌲 Forest</div>
+                    <div class="theme-preset" data-theme="space">🌌 Space</div>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn btn-primary" id="export-btn">📊 Export Data</button>
+                <button class="btn btn-secondary" id="reset-btn">🔄 Reset All</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class HexagonDashboard {
+            constructor() {
+                this.metrics = {
+                    physical: 75,
+                    relationship: 85,
+                    discipline: 92,
+                    mental: 68,
+                    intellect: 78,
+                    ambition: 95
+                };
+
+                this.labels = {
+                    physical: 'PHYSICAL FITNESS',
+                    relationship: 'RELATIONSHIPS',
+                    discipline: 'DISCIPLINE',
+                    mental: 'MENTAL HEALTH',
+                    intellect: 'INTELLECTUAL',
+                    ambition: 'AMBITION'
+                };
+
+                this.colors = {
+                    primary: '#00d4ff',
+                    secondary: '#7c3aed',
+                    tertiary: '#f59e0b',
+                    background: '#0a0a0f',
+                    grid: '#334155'
+                };
+
+                this.themes = {
+                    ocean: {
+                        primary: '#00d4ff',
+                        secondary: '#0ea5e9',
+                        tertiary: '#06b6d4',
+                        background: '#0c1929',
+                        grid: '#1e293b'
+                    },
+                    sunset: {
+                        primary: '#f97316',
+                        secondary: '#dc2626',
+                        tertiary: '#f59e0b',
+                        background: '#1f1611',
+                        grid: '#451a03'
+                    },
+                    forest: {
+                        primary: '#10b981',
+                        secondary: '#059669',
+                        tertiary: '#84cc16',
+                        background: '#0f1419',
+                        grid: '#14532d'
+                    },
+                    space: {
+                        primary: '#8b5cf6',
+                        secondary: '#7c3aed',
+                        tertiary: '#a855f7',
+                        background: '#1e1b2e',
+                        grid: '#4c1d95'
+                    }
+                };
+
+                this.rotation = { x: 10, y: 10 };
+                this.isDragging = false;
+                this.lastMousePos = { x: 0, y: 0 };
+
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.generateHexagonGrid();
+                this.updateVisualization();
+                this.updateStats();
+                this.startAnimations();
+                this.showNotification('🚀 Dashboard loaded successfully!', 'success');
+            }
+
+            setupEventListeners() {
+                // Slider controls
+                Object.keys(this.metrics).forEach(metric => {
+                    const slider = document.getElementById(metric);
+                    if (slider) {
+                        slider.addEventListener('input', (e) => {
+                            this.metrics[metric] = parseInt(e.target.value);
+                            this.updateSliderTrack(metric, e.target.value);
+                            this.updateVisualization();
+                            this.updateStats();
+                        });
+                        this.updateSliderTrack(metric, this.metrics[metric]);
+                    }
+                });
+
+                // Label inputs
+                Object.keys(this.labels).forEach(metric => {
+                    const input = document.getElementById(`label-${metric}`);
+                    if (input) {
+                        input.addEventListener('input', (e) => {
+                            this.labels[metric] = e.target.value;
+                            this.updateVisualization();
+                        });
+                    }
+                });
+
+                // Color inputs
+                const colorInputs = {
+                    'primary-color': 'primary',
+                    'secondary-color': 'secondary',
+                    'background-color': 'background',
+                    'grid-color': 'grid'
+                };
+
+                Object.entries(colorInputs).forEach(([inputId, colorKey]) => {
+                    const input = document.getElementById(inputId);
+                    if (input) {
+                        input.addEventListener('change', (e) => {
+                            this.colors[colorKey] = e.target.value;
+                            this.applyColorTheme();
+                            this.updateVisualization();
+                        });
+                    }
+                });
+
+                // Theme presets
+                document.querySelectorAll('.theme-preset').forEach(preset => {
+                    preset.addEventListener('click', (e) => {
+                        const theme = e.target.dataset.theme;
+                        if (this.themes[theme]) {
+                            this.applyTheme(theme);
+                            this.showNotification(`🎨 Applied ${theme} theme!`, 'info');
+                        }
+                    });
+                });
+
+                // Action buttons
+                const exportBtn = document.getElementById('export-btn');
+                if (exportBtn) {
+                    exportBtn.addEventListener('click', () => this.exportData());
+                }
+
+                const resetBtn = document.getElementById('reset-btn');
+                if (resetBtn) {
+                    resetBtn.addEventListener('click', () => this.resetAll());
+                }
+
+                // 3D Hexagon mouse interactions
+                const hexagon3d = document.getElementById('hexagon3d');
+                if (hexagon3d) {
+                    hexagon3d.addEventListener('mousedown', (e) => this.startDrag(e));
+                    document.addEventListener('mousemove', (e) => this.drag(e));
+                    document.addEventListener('mouseup', () => this.endDrag());
+                    
+                    // Touch events for mobile
+                    hexagon3d.addEventListener('touchstart', (e) => {
+                        e.preventDefault();
+                        this.startDrag(e.touches[0]);
+                    });
+                    document.addEventListener('touchmove', (e) => {
+                        e.preventDefault();
+                        this.drag(e.touches[0]);
+                    });
+                    document.addEventListener('touchend', () => this.endDrag());
+                }
+
+                // Keyboard shortcuts
+                document.addEventListener('keydown', (e) => {
+                    if (e.ctrlKey || e.metaKey) {
+                        switch(e.key) {
+                            case 'e':
+                                e.preventDefault();
+                                this.exportData();
+                                break;
+                            case 'r':
+                                e.preventDefault();
+                                this.resetAll();
+                                break;
+                        }
+                    }
+                });
+
+                // Window resize
+                window.addEventListener('resize', () => {
+                    this.updateVisualization();
+                });
+            }
+
+            updateSliderTrack(metric, value) {
+                const track = document.getElementById(`${metric}-track`);
+                const badge = document.getElementById(`${metric}-badge`);
+                
+                if (track) {
+                    const percentage = (value / 100) * 100;
+                    track.style.width = `${percentage}%`;
+                }
+                
+                if (badge) {
+                    badge.textContent = `${value}%`;
+                    badge.style.right = `${100 - value}%`;
+                }
+            }
+
+            generateHexagonGrid() {
+                const gridHexagons = document.getElementById('grid-hexagons');
+                const gridLines = document.getElementById('grid-lines');
+                
+                if (!gridHexagons || !gridLines) return;
+
+                // Clear existing elements
+                gridHexagons.innerHTML = '';
+                gridLines.innerHTML = '';
+
+                const centerX = 200;
+                const centerY = 200;
+                const maxRadius = 150;
+
+                // Generate concentric hexagons
+                for (let i = 1; i <= 5; i++) {
+                    const radius = (maxRadius / 5) * i;
+                    const hexagonPath = this.createHexagonPath(centerX, centerY, radius);
+                    
+                    const hexagon = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    hexagon.setAttribute('d', hexagonPath);
+                    hexagon.setAttribute('class', 'hexagon-grid');
+                    hexagon.style.opacity = (i / 5) * 0.8;
+                    gridHexagons.appendChild(hexagon);
+                }
+
+                // Generate grid lines from center to vertices
+                const outerRadius = maxRadius;
+                for (let i = 0; i < 6; i++) {
+                    const angle = (i * 60) * Math.PI / 180;
+                    const x = centerX + Math.cos(angle) * outerRadius;
+                    const y = centerY + Math.sin(angle) * outerRadius;
+                    
+                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    line.setAttribute('x1', centerX);
+                    line.setAttribute('y1', centerY);
+                    line.setAttribute('x2', x);
+                    line.setAttribute('y2', y);
+                    line.setAttribute('class', 'grid-lines');
+                    gridLines.appendChild(line);
+                }
+            }
+
+            createHexagonPath(centerX, centerY, radius) {
+                const points = [];
+                for (let i = 0; i < 6; i++) {
+                    const angle = (i * 60 - 90) * Math.PI / 180;
+                    const x = centerX + Math.cos(angle) * radius;
+                    const y = centerY + Math.sin(angle) * radius;
+                    points.push(`${x},${y}`);
+                }
+                return `M ${points.join(' L ')} Z`;
+            }
+
+            updateVisualization() {
+                const dataPath = document.getElementById('data-path');
+                const labelsGroup = document.getElementById('labels-group');
+                
+                if (!dataPath || !labelsGroup) return;
+
+                // Clear existing labels
+                labelsGroup.innerHTML = '';
+
+                const centerX = 200;
+                const centerY = 200;
+                const maxRadius = 150;
+                
+                const metricsArray = Object.values(this.metrics);
+                const labelsArray = Object.values(this.labels);
+                
+                const dataPoints = [];
+                
+                // Calculate data points
+                for (let i = 0; i < 6; i++) {
+                    const angle = (i * 60 - 90) * Math.PI / 180;
+                    const value = metricsArray[i] || 0;
+                    const radius = (value / 100) * maxRadius;
+                    
+                    const x = centerX + Math.cos(angle) * radius;
+                    const y = centerY + Math.sin(angle) * radius;
+                    dataPoints.push({ x, y, value, angle, label: labelsArray[i] || '' });
+                }
+                
+                // Create data path
+                const pathData = dataPoints.map((point, index) => 
+                    `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`
+                ).join(' ') + ' Z';
+                
+                dataPath.setAttribute('d', pathData);
+                
+                // Add labels and values
+                dataPoints.forEach((point, index) => {
+                    const labelRadius = maxRadius + 35;
+                    const valueRadius = maxRadius + 55;
+                    
+                    const labelX = centerX + Math.cos(point.angle) * labelRadius;
+                    const labelY = centerY + Math.sin(point.angle) * labelRadius;
+                    
+                    const valueX = centerX + Math.cos(point.angle) * valueRadius;
+                    const valueY = centerY + Math.sin(point.angle) * valueRadius;
+                    
+                    // Label text
+                    const labelText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    labelText.setAttribute('x', labelX);
+                    labelText.setAttribute('y', labelY);
+                    labelText.setAttribute('class', 'label-text');
+                    labelText.textContent = point.label;
+                    labelsGroup.appendChild(labelText);
+                    
+                    // Value text
+                    const valueText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    valueText.setAttribute('x', valueX);
+                    valueText.setAttribute('y', valueY);
+                    valueText.setAttribute('class', 'value-text');
+                    valueText.textContent = `${point.value}%`;
+                    labelsGroup.appendChild(valueText);
+
+                    // Add data points for hover effect
+                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    circle.setAttribute('cx', point.x);
+                    circle.setAttribute('cy', point.y);
+                    circle.setAttribute('r', '6');
+                    circle.setAttribute('fill', this.colors.primary);
+                    circle.setAttribute('opacity', '0.8');
+                    circle.style.filter = `drop-shadow(0 0 8px ${this.colors.primary})`;
+                    labelsGroup.appendChild(circle);
+                });
+
+                this.updateGradient();
+            }
+
+            updateGradient() {
+                const gradient = document.getElementById('dataGradient');
+                if (gradient) {
+                    const stops = gradient.querySelectorAll('stop');
+                    if (stops[0]) stops[0].setAttribute('stop-color', this.colors.primary);
+                    if (stops[1]) stops[1].setAttribute('stop-color', this.colors.secondary);
+                    if (stops[2]) stops[2].setAttribute('stop-color', this.colors.tertiary);
+                }
+            }
+
+            updateStats() {
+                const statsGrid = document.getElementById('stats-grid');
+                if (!statsGrid) return;
+
+                const values = Object.values(this.metrics);
+                const average = values.reduce((sum, val) => sum + val, 0) / values.length;
+                const max = Math.max(...values);
+                const min = Math.min(...values);
+                const total = values.reduce((sum, val) => sum + val, 0);
+
+                const stats = [
+                    { label: 'Average Score', value: Math.round(average) + '%', color: this.colors.primary },
+                    { label: 'Highest Metric', value: max + '%', color: this.colors.secondary },
+                    { label: 'Lowest Metric', value: min + '%', color: this.colors.tertiary },
+                    { label: 'Total Points', value: total, color: this.colors.primary },
+                    { label: 'Active Metrics', value: Object.keys(this.metrics).length, color: this.colors.secondary },
+                    { label: 'Performance', value: this.getPerformanceRating(average), color: this.colors.tertiary }
+                ];
+
+                statsGrid.innerHTML = stats.map(stat => `
+                    <div class="stat-card">
+                        <div class="stat-value" style="color: ${stat.color}">${stat.value}</div>
+                        <div class="stat-label">${stat.label}</div>
+                    </div>
+                `).join('');
+            }
+
+            getPerformanceRating(average) {
+                if (average >= 90) return 'Excellent';
+                if (average >= 80) return 'Great';
+                if (average >= 70) return 'Good';
+                if (average >= 60) return 'Fair';
+                return 'Needs Work';
+            }
+
+            applyTheme(themeName) {
+                const theme = this.themes[themeName];
+                if (!theme) return;
+
+                this.colors = { ...theme };
+                
+                // Update color inputs
+                document.getElementById('primary-color').value = theme.primary;
+                document.getElementById('secondary-color').value = theme.secondary;
+                document.getElementById('background-color').value = theme.background;
+                document.getElementById('grid-color').value = theme.grid;
+                
+                this.applyColorTheme();
+                this.updateVisualization();
+            }
+
+            applyColorTheme() {
+                const root = document.documentElement;
+                root.style.setProperty('--primary', this.colors.primary);
+                root.style.setProperty('--secondary', this.colors.secondary);
+                root.style.setProperty('--tertiary', this.colors.tertiary);
+                root.style.setProperty('--background', this.colors.background);
+                
+                // Update body background
+                document.body.style.background = `linear-gradient(135deg, ${this.colors.background} 0%, ${this.lightenColor(this.colors.background, 20)} 50%, ${this.lightenColor(this.colors.secondary, 10)} 100%)`;
+                
+                // Update grid colors
+                document.querySelectorAll('.grid-lines, .hexagon-grid').forEach(element => {
+                    element.style.stroke = this.colors.grid;
+                });
+            }
+
+            lightenColor(color, percent) {
+                const num = parseInt(color.replace("#", ""), 16);
+                const amt = Math.round(2.55 * percent);
+                const R = (num >> 16) + amt;
+                const G = (num >> 8 & 0x00FF) + amt;
+                const B = (num & 0x0000FF) + amt;
+                return "#" + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                    (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                    (B < 255 ? B < 1 ? 0 : B : 255)).toString(16).slice(1);
+            }
+
+            startDrag(e) {
+                this.isDragging = true;
+                this.lastMousePos.x = e.clientX || e.pageX;
+                this.lastMousePos.y = e.clientY || e.pageY;
+                document.body.style.cursor = 'grabbing';
+            }
+
+            drag(e) {
+                if (!this.isDragging) return;
+                
+                const deltaX = (e.clientX || e.pageX) - this.lastMousePos.x;
+                const deltaY = (e.clientY || e.pageY) - this.lastMousePos.y;
+                
+                this.rotation.y += deltaX * 0.3;
+                this.rotation.x -= deltaY * 0.3;
+                
+                // Limit rotation
+                this.rotation.x = Math.max(-60, Math.min(60, this.rotation.x));
+                this.rotation.y = Math.max(-60, Math.min(60, this.rotation.y));
+                
+                this.updateHexagonTransform();
+                
+                this.lastMousePos.x = e.clientX || e.pageX;
+                this.lastMousePos.y = e.clientY || e.pageY;
+            }
+
+            endDrag() {
+                this.isDragging = false;
+                document.body.style.cursor = 'default';
+            }
+
+            updateHexagonTransform() {
+                const hexagon3d = document.getElementById('hexagon3d');
+                if (hexagon3d) {
+                    hexagon3d.style.transform = `translateY(-15px) rotateX(${this.rotation.x}deg) rotateY(${this.rotation.y}deg)`;
+                }
+            }
+
+            startAnimations() {
+                this.animateFloat();
+                this.animateTitle();
+                this.animateDataPath();
+            }
+
+            animateFloat() {
+                const hexagon3d = document.getElementById('hexagon3d');
+                if (!hexagon3d) return;
+
+                let floatOffset = 0;
+                const animate = () => {
+                    if (!this.isDragging) {
+                        floatOffset += 0.015;
+                        const yOffset = Math.sin(floatOffset) * 15;
+                        hexagon3d.style.transform = `translateY(${yOffset}px) rotateX(${this.rotation.x}deg) rotateY(${this.rotation.y}deg)`;
+                    }
+                    requestAnimationFrame(animate);
+                };
+                animate();
+            }
+
+            animateTitle() {
+                const title = document.getElementById('main-title');
+                if (title) {
+                    let position = 0;
+                    setInterval(() => {
+                        position += 0.5;
+                        if (position > 100) position = 0;
+                        title.style.backgroundPosition = `${position}% 50%`;
+                    }, 50);
+                }
+            }
+
+            animateDataPath() {
+                const dataPath = document.getElementById('data-path');
+                if (!dataPath) return;
+
+                let pulseIntensity = 0;
+                const animate = () => {
+                    pulseIntensity += 0.05;
+                    const glowIntensity = 15 + Math.sin(pulseIntensity) * 15;
+                    dataPath.style.filter = `drop-shadow(0 0 ${glowIntensity}px var(--primary))`;
+                    requestAnimationFrame(animate);
+                };
+                animate();
+            }
+
+            exportData() {
+                const data = {
+                    metrics: this.metrics,
+                    labels: this.labels,
+                    colors: this.colors,
+                    timestamp: new Date().toISOString(),
+                    stats: {
+                        average: Math.round(Object.values(this.metrics).reduce((sum, val) => sum + val, 0) / Object.values(this.metrics).length),
+                        total: Object.values(this.metrics).reduce((sum, val) => sum + val, 0),
+                        max: Math.max(...Object.values(this.metrics)),
+                        min: Math.min(...Object.values(this.metrics)),
+                        performance: this.getPerformanceRating(Object.values(this.metrics).reduce((sum, val) => sum + val, 0) / Object.values(this.metrics).length)
+                    }
+                };
+
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `hexagon-analytics-${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                this.showNotification('📊 Data exported successfully!', 'success');
+            }
+
+            resetAll() {
+                // Reset metrics to better default values
+                this.metrics = {
+                    physical: 75,
+                    relationship: 85,
+                    discipline: 92,
+                    mental: 68,
+                    intellect: 78,
+                    ambition: 95
+                };
+
+                // Reset labels
+                this.labels = {
+                    physical: 'PHYSICAL FITNESS',
+                    relationship: 'RELATIONSHIPS',
+                    discipline: 'DISCIPLINE',
+                    mental: 'MENTAL HEALTH',
+                    intellect: 'INTELLECTUAL',
+                    ambition: 'AMBITION'
+                };
+
+                // Reset colors
+                this.colors = {
+                    primary: '#00d4ff',
+                    secondary: '#7c3aed',
+                    tertiary: '#f59e0b',
+                    background: '#0a0a0f',
+                    grid: '#334155'
+                };
+
+                // Update all inputs
+                Object.entries(this.metrics).forEach(([key, value]) => {
+                    const slider = document.getElementById(key);
+                    if (slider) {
+                        slider.value = value;
+                        this.updateSliderTrack(key, value);
+                    }
+                });
+
+                Object.entries(this.labels).forEach(([key, value]) => {
+                    const input = document.getElementById(`label-${key}`);
+                    if (input) input.value = value;
+                });
+
+                // Update color inputs
+                document.getElementById('primary-color').value = this.colors.primary;
+                document.getElementById('secondary-color').value = this.colors.secondary;
+                document.getElementById('background-color').value = this.colors.background;
+                document.getElementById('grid-color').value = this.colors.grid;
+
+                // Reset rotation
+                this.rotation = { x: 10, y: 10 };
+
+                // Apply changes
+                this.applyColorTheme();
+                this.updateVisualization();
+                this.updateStats();
+                
+                this.showNotification('🔄 All settings reset to default!', 'info');
+            }
+
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = `notification ${type}`;
+                notification.textContent = message;
+                
+                document.body.appendChild(notification);
+                
+                // Animate in
+                setTimeout(() => {
+                    notification.classList.add('show');
+                }, 100);
+                
+                // Auto remove
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            notification.parentNode.removeChild(notification);
+                        }
+                    }, 400);
+                }, 3500);
+            }
+        }
+
+        // Initialize the dashboard when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            window.hexagonDashboard = new HexagonDashboard();
+            console.log('🚀 Professional 3D Hexagon Analytics Dashboard loaded!');
+        });
+    </script>
+</body>
+</html>
